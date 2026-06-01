@@ -42,7 +42,7 @@ export async function fetchSessions(userId: string): Promise<SavedSession[]> {
 
   if (error) {
     console.warn("[sessionService] fetchSessions error:", error.message);
-    return [];
+    throw new Error(error.message);
   }
 
   return ((data ?? []) as SessionRow[]).map(rowToSavedSession);

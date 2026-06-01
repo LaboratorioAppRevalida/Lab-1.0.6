@@ -11,6 +11,8 @@ import {
   Filter,
   Loader2,
   BarChart2,
+  WifiOff,
+  RefreshCw,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -96,7 +98,7 @@ function titleMatchesArea(title: string, areaFull: string): boolean {
 }
 
 export default function Progresso() {
-  const { history, isLoadingHistory, repeatStation } = useTraining();
+  const { history, isLoadingHistory, repeatStation, hasNetworkError, retryLoad } = useTraining();
   const { profile } = useAuth();
   const [, setLocation] = useLocation();
   const [areaFilter, setAreaFilter] = useState<AreaFilter>("Todas");
@@ -183,6 +185,27 @@ export default function Progresso() {
         <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground py-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           Carregando histórico...
+        </div>
+      )}
+
+      {hasNetworkError && !isLoadingHistory && (
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 flex flex-col items-center gap-4 text-center">
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-destructive/10">
+            <WifiOff className="w-6 h-6 text-destructive" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold text-sm text-foreground">Falha de conexão</p>
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os seus dados devido a uma falha de conexão.
+            </p>
+          </div>
+          <button
+            onClick={() => retryLoad()}
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 active:opacity-80"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Tentar novamente
+          </button>
         </div>
       )}
 

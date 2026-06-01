@@ -36,6 +36,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   reloadProfile: () => Promise<void>;
   updateProfile: (changes: Partial<Pick<Profile, "name" | "display_name" | "country" | "city_uf" | "phone" | "birth_date" | "avatar_url">>) => Promise<boolean>;
+  profileNetworkError: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -152,8 +153,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sbUser, setSbUser] = useState<SupabaseUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [profileNetworkError, setProfileNetworkError] = useState(false);
 
   const loadProfile = useCallback(async (u: SupabaseUser): Promise<Profile | null> => {
+    setProfileNetworkError(false);
     try {
       let p = await loadProfileFromDb(u.id);
 
@@ -170,6 +173,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return null;
     } catch (e) {
       if (import.meta.env.DEV) console.warn("[Auth] erro inesperado em loadProfile:", e);
+      setProfileNetworkError(true);
       return null;
     }
   }, []);
@@ -314,6 +318,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     logout,
     reloadProfile,
     updateProfile,
+    profileNetworkError,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

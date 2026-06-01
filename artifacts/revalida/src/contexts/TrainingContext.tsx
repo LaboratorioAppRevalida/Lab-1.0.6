@@ -111,6 +111,8 @@ type TrainingState = {
   history: SavedSession[];
   isLoadingHistory: boolean;
   reloadHistory: () => Promise<void>;
+  hasNetworkError: boolean;
+  retryLoad: () => Promise<void>;
 
   /** Resiliência multiplayer */
   activeSessionId: string | null;
@@ -233,8 +235,14 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userId || !isSupabaseConfigured) return;
     listAllChecklists()
-      .then(setChecklistCache)
-      .catch((e) => console.warn("[TrainingContext] loadChecklists error:", e));
+      .then((data) => {
+        setChecklistCache(data);
+        setHasNetworkError(false);
+      })
+      .catch((e) => {
+        console.warn("[TrainingContext] loadChecklists error:", e);
+        setHasNetworkError(true);
+      });
   }, [userId]);
 
   // ── Users list ──
@@ -327,6 +335,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
   const [pepRespostas, setPepRespostas] = useState<Record<string, PepResposta>>({});
   const [history, setHistory] = useState<SavedSession[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [hasNetworkError, setHasNetworkError] = useState(false);
 
   // ── Resilience state ──
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -1052,10 +1061,12 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     try {
       const sessions = await fetchSessions(uid);
       setHistory(sessions);
+      setHasNetworkError(false);
       processLoginMissionProgress(uid, sessions).catch(() => {/* silencioso */});
       evaluateLoginAchievements(uid, sessions).catch(() => {/* silencioso */});
     } catch (e) {
       console.warn("[TrainingContext] loadHistory error:", e);
+      setHasNetworkError(true);
     } finally {
       setIsLoadingHistory(false);
     }
@@ -1063,6 +1074,20 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
 
   const reloadHistory = useCallback(async () => {
     if (userId) await loadHistory(userId);
+  }, [userId, loadHistory]);
+
+  const retryLoad = useCallback(async () => {
+    if (!userId || !isSupabaseConfigured) return;
+    setHasNetworkError(false);
+    await loadHistory(userId);
+    listAllChecklists()
+      .then((data) => {
+        setChecklistCache(data);
+      })
+      .catch((e) => {
+        console.warn("[TrainingContext] retryLoad checklists error:", e);
+        setHasNetworkError(true);
+      });
   }, [userId, loadHistory]);
 
   useEffect(() => {
@@ -1598,6 +1623,8 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       history,
       isLoadingHistory,
       reloadHistory,
+      hasNetworkError,
+      retryLoad,
       activeSessionId,
       isHost,
       partnerDisconnected,
@@ -1649,6 +1676,8 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       history,
       isLoadingHistory,
       reloadHistory,
+      hasNetworkError,
+      retryLoad,
       startTimerAt,
       activeSessionId,
       isHost,
